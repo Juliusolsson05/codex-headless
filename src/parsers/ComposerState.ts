@@ -89,7 +89,16 @@ export function classifyCodexComposerState(rows: ReadonlyArray<ComposerCellRow> 
   let status: number
   if (footerHead(last) && blank(last - 1)) status = last
   else if (!blank(last - 1) && footerHead(last - 1) && blank(last - 2)) status = last - 1
-  else return 'unknown'
+  else if (
+    last >= 3 && COMPACT_AGENTS_HINT_ROW.test(text[last]!) && blank(last - 3) &&
+    /^ {2}\S/u.test(text[last - 2]!) && /^ {2}\S/u.test(text[last - 1]!) &&
+    STATUS_ROW.test(text[last - 2] + ' ' + text[last - 1]!.trimStart())
+  ) {
+    // The recorded 20–32-column 0.172 footer wraps its model/path status
+    // over two indented rows, sometimes before the separator itself. Only
+    // the final row is the shortcut; neither status fragment is a hint.
+    status = last - 2
+  } else return 'unknown'
   const footer = text.slice(status, last + 1)
   if (footer.some(row => VIM_STATUS_SUFFIX.test(row))) return 'unknown'
 
@@ -140,7 +149,7 @@ export function classifyCodexComposerState(rows: ReadonlyArray<ComposerCellRow> 
   // Codex offers "tab to queue" only for a draft while a turn runs. The
   // footer head is either the status row (cwd: never searched) or the queue
   // row; rows below the head are Codex's hint rows.
-  const hintRows = footer.slice(1)
+  const hintRows = last > status ? [text[last]!] : []
   if (QUEUE_HINT_ROW.test(footer[0]!) || hintRows.some(row => QUEUE_HINT_ROW.test(row))) return 'drafted'
   return hintRows.some(row => EMPTY_HINT_ROW.test(row) || COMPACT_AGENTS_HINT_ROW.test(row)) ? 'empty' : 'unknown'
 }

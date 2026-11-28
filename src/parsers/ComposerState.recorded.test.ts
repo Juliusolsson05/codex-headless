@@ -119,6 +119,18 @@ it('recognizes the compact agents hint below the status row in a narrow empty ed
   expect(classifyCodexComposerState([editor, row(''), status, row('               ← for agents')])).toBe('unknown')
 })
 
+it.each([
+  ['  GPT-6-Sol default', '  · ~/workspace'],
+  ['  GPT-6-Sol default · ~/', '  workspace'],
+])('keeps wrapped status content separate from the final compact hint', (first, second) => {
+  const editor = [row('› Ask Codex to do a', true), row('')]
+  const status = [row(first), row(second)]
+  const hint = row('  ← for agents  ⚠ 1')
+  expect(classifyCodexComposerState([...editor, ...status, hint])).toBe('empty')
+  expect(classifyCodexComposerState([row('› existing draft'), row(''), ...status, hint])).toBe('drafted')
+  expect(classifyCodexComposerState([...editor, row(first), row('  ← for agents'), row('              ⚠ 1')])).toBe('unknown')
+})
+
 it('is empty only when Codex says so, with the shortcuts hint', () => {
   expect(classifyCodexComposerState([row('› '), row('Ask Codex to do anything', true), row(''), ...IDLE_FOOTER])).toBe('empty')
   expect(classifyCodexComposerState([row('›'), row(''), ...IDLE_FOOTER])).toBe('empty')
