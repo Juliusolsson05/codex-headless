@@ -67,6 +67,12 @@ const MAX_COMPOSER_ROWS = 12
 // the queue row itself (0.149.1); the right side is Codex's context (e.g.
 // "⚠ 1 warning · f2 to view").
 const EMPTY_HINT_ROW = /^ {2}(?:\S+ for agents · )?\S+ for shortcuts\b/u
+// In 0.172 the left-arrow shortcut survives at narrow widths after the
+// shortcuts label disappears. Codex only offers agents navigation when its
+// focused editor is enabled, empty and outside a popup or paste burst. Read
+// only that leftmost hint below the status row; the cwd can contain its words.
+// codex-rs/tui/src/bottom_pane/chat_composer/agents_navigation.rs (0.172.0).
+const COMPACT_AGENTS_HINT_ROW = /^ {2}← for agents(?: |$)/u
 const QUEUE_HINT_ROW = /^ {2}\S+ to queue(?: message)?\b/u
 
 export function classifyCodexComposerState(rows: ReadonlyArray<ComposerCellRow> | null): CodexComposerState {
@@ -83,7 +89,16 @@ export function classifyCodexComposerState(rows: ReadonlyArray<ComposerCellRow> 
   let status: number
   if (footerHead(last) && blank(last - 1)) status = last
   else if (!blank(last - 1) && footerHead(last - 1) && blank(last - 2)) status = last - 1
-  else return 'unknown'
+  else if (
+    last >= 3 && COMPACT_AGENTS_HINT_ROW.test(text[last]!) && blank(last - 3) &&
+    /^ {2}\S/u.test(text[last - 2]!) && /^ {2}\S/u.test(text[last - 1]!) &&
+    STATUS_ROW.test(text[last - 2] + ' ' + text[last - 1]!.trimStart())
+  ) {
+    // The recorded 20–32-column 0.172 footer wraps its model/path status
+    // over two indented rows, sometimes before the separator itself. Only
+    // the final row is the shortcut; neither status fragment is a hint.
+    status = last - 2
+  } else return 'unknown'
   const footer = text.slice(status, last + 1)
   if (footer.some(row => VIM_STATUS_SUFFIX.test(row))) return 'unknown'
 
@@ -134,7 +149,7 @@ export function classifyCodexComposerState(rows: ReadonlyArray<ComposerCellRow> 
   // Codex offers "tab to queue" only for a draft while a turn runs. The
   // footer head is either the status row (cwd: never searched) or the queue
   // row; rows below the head are Codex's hint rows.
-  const hintRows = footer.slice(1)
+  const hintRows = last > status ? [text[last]!] : []
   if (QUEUE_HINT_ROW.test(footer[0]!) || hintRows.some(row => QUEUE_HINT_ROW.test(row))) return 'drafted'
-  return hintRows.some(row => EMPTY_HINT_ROW.test(row)) ? 'empty' : 'unknown'
+  return hintRows.some(row => EMPTY_HINT_ROW.test(row) || COMPACT_AGENTS_HINT_ROW.test(row)) ? 'empty' : 'unknown'
 }
