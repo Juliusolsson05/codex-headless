@@ -107,6 +107,18 @@ const row = (text: string, dim = false) => ({ text, cells: [...text].filter(c =>
 const IDLE_FOOTER = [row('  GPT-6-Sol high fast · ~/p'), row('  ← for agents · ? for shortcuts')]
 const STATUS_ONLY = [row('  GPT-6-Sol high fast · ~/p')]
 
+// Captured with native 0.172.0 at 40×44 against a local model fixture. The
+// right warning is only one column away from the remaining left-hand hint.
+it('recognizes the compact agents hint below the status row in a narrow empty editor', () => {
+  const editor = row('› Ask Codex to do anything', true)
+  const status = row('  GPT-6-Sol default · ~/workspace')
+  expect(classifyCodexComposerState([editor, row(''), status, row('  ← for agents ⚠ 1 warning · f2 to view')])).toBe('empty')
+  expect(classifyCodexComposerState([editor, row(''), status, row('  ← for agents')])).toBe('empty')
+  expect(classifyCodexComposerState([row('› Ask Codex to do anything'), row(''), status, row('               ⚠ 1 warning · f2 to view')])).toBe('drafted')
+  expect(classifyCodexComposerState([editor, row(''), row('  GPT-6-Sol default · ~/← for agents')])).toBe('unknown')
+  expect(classifyCodexComposerState([editor, row(''), status, row('               ← for agents')])).toBe('unknown')
+})
+
 it('is empty only when Codex says so, with the shortcuts hint', () => {
   expect(classifyCodexComposerState([row('› '), row('Ask Codex to do anything', true), row(''), ...IDLE_FOOTER])).toBe('empty')
   expect(classifyCodexComposerState([row('›'), row(''), ...IDLE_FOOTER])).toBe('empty')

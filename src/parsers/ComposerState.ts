@@ -67,6 +67,12 @@ const MAX_COMPOSER_ROWS = 12
 // the queue row itself (0.149.1); the right side is Codex's context (e.g.
 // "⚠ 1 warning · f2 to view").
 const EMPTY_HINT_ROW = /^ {2}(?:\S+ for agents · )?\S+ for shortcuts\b/u
+// In 0.172 the left-arrow shortcut survives at narrow widths after the
+// shortcuts label disappears. Codex only offers agents navigation when its
+// focused editor is enabled, empty and outside a popup or paste burst. Read
+// only that leftmost hint below the status row; the cwd can contain its words.
+// codex-rs/tui/src/bottom_pane/chat_composer/agents_navigation.rs (0.172.0).
+const COMPACT_AGENTS_HINT_ROW = /^ {2}← for agents(?: |$)/u
 const QUEUE_HINT_ROW = /^ {2}\S+ to queue(?: message)?\b/u
 
 export function classifyCodexComposerState(rows: ReadonlyArray<ComposerCellRow> | null): CodexComposerState {
@@ -136,5 +142,5 @@ export function classifyCodexComposerState(rows: ReadonlyArray<ComposerCellRow> 
   // row; rows below the head are Codex's hint rows.
   const hintRows = footer.slice(1)
   if (QUEUE_HINT_ROW.test(footer[0]!) || hintRows.some(row => QUEUE_HINT_ROW.test(row))) return 'drafted'
-  return hintRows.some(row => EMPTY_HINT_ROW.test(row)) ? 'empty' : 'unknown'
+  return hintRows.some(row => EMPTY_HINT_ROW.test(row) || COMPACT_AGENTS_HINT_ROW.test(row)) ? 'empty' : 'unknown'
 }
